@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>今天中午吃什么</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #29221b;
+      background: #f6efe5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.25rem;
+      place-items: center;
+    }
+
+    main {
+      width: min(100%, 29rem);
+      padding: clamp(1.25rem, 6vw, 2.5rem);
+      border: 1px solid #e3d1bd;
+      border-radius: 1.25rem;
+      background: #fffdf8;
+    }
+
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: clamp(1.75rem, 6vw, 2.5rem);
+      line-height: 1.2;
+    }
+
+    form { display: grid; gap: 0.75rem; }
+    label { font-weight: 600; }
+
+    select, button {
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #ba9e86;
+      border-radius: 0.5rem;
+      font: inherit;
+    }
+
+    select { background: #fffdf8; color: inherit; }
+
+    button {
+      border-color: #943d25;
+      background: #943d25;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #7d301d; }
+
+    :focus-visible {
+      outline: 2px solid #73321e;
+      outline-offset: 3px;
+    }
+
+    #choice {
+      margin: 0.5rem 0 0;
+      padding: 1rem 0 0;
+      border-top: 1px solid #e3d1bd;
+      font-size: 1.375rem;
+      font-weight: 650;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>今天中午吃什么？</h1>
+    <form id="picker">
+      <label for="category">午饭分类</label>
+      <select id="category">
+        <option value="all">全部</option>
+        <option value="rice">米饭</option>
+        <option value="noodles">粉面</option>
+        <option value="light">轻食</option>
+      </select>
+      <button id="draw" type="submit">抽一道</button>
+      <p id="choice" role="status">还没抽选</p>
+    </form>
+  </main>
+  <script>
+    const menus = {
+      rice: ["番茄炒蛋盖饭", "照烧鸡腿饭", "香菇卤肉饭"],
+      noodles: ["葱油拌面", "番茄牛肉面", "酸汤米线"],
+      light: ["鸡蛋三明治", "藜麦蔬菜碗", "鸡肉卷"],
+    };
+    const picker = document.querySelector("#picker");
+    const category = document.querySelector("#category");
+    const draw = document.querySelector("#draw");
+    const choice = document.querySelector("#choice");
+    let lastChoice;
+
+    picker.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const options = category.value === "all" ? Object.values(menus).flat() : menus[category.value];
+      const alternatives = options.filter((dish) => dish !== lastChoice);
+      const pool = alternatives.length ? alternatives : options;
+      lastChoice = pool[Math.floor(Math.random() * pool.length)];
+      choice.textContent = lastChoice;
+      draw.textContent = "再换一道";
+    });
+
+    category.addEventListener("change", () => {
+      choice.textContent = "还没抽选";
+      draw.textContent = "抽一道";
+    });
+  </script>
+</body>
+</html>
