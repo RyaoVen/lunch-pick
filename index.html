@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>今天中午吃什么</title>
+  <meta name="theme-color" content="#f7f0e3">
+  <title>今天中午吃什么？</title>
   <style>
     :root {
       color-scheme: light;
       font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-      color: #29221b;
-      background: #f6efe5;
+      color: #2e2523;
+      background: #f7f0e3;
+      --accent: #a83126;
+      --accent-shadow: #76251f;
+      --muted: #6b5b52;
+      --rule: #e1d2bf;
+      --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
     }
 
     * { box-sizing: border-box; }
@@ -17,102 +23,495 @@
     body {
       display: grid;
       min-height: 100vh;
+      min-height: 100svh;
       margin: 0;
-      padding: 1.25rem;
+      padding: clamp(1rem, 4vw, 3.5rem);
       place-items: center;
     }
 
-    main {
-      width: min(100%, 29rem);
-      padding: clamp(1.25rem, 6vw, 2.5rem);
-      border: 1px solid #e3d1bd;
-      border-radius: 1.25rem;
-      background: #fffdf8;
+    .lunch {
+      display: grid;
+      grid-template-columns: minmax(16rem, 0.78fr) minmax(0, 1.22fr);
+      grid-template-rows: auto auto;
+      grid-template-areas: "heading machine" "controls machine";
+      gap: 2.2rem clamp(2rem, 6vw, 5.5rem);
+      width: min(100%, 68rem);
     }
+
+    .heading { grid-area: heading; align-self: end; }
 
     h1 {
-      margin: 0 0 1.5rem;
-      font-size: clamp(1.75rem, 6vw, 2.5rem);
-      line-height: 1.2;
+      margin: 0;
+      font-size: clamp(2.75rem, 5.1vw, 4.65rem);
+      font-weight: 850;
+      letter-spacing: -0.07em;
+      line-height: 1.04;
     }
 
-    form { display: grid; gap: 0.75rem; }
-    label { font-weight: 600; }
+    h1 span { display: block; color: var(--accent); }
 
-    select, button {
+    .machine {
+      grid-area: machine;
+      align-self: center;
+      overflow: hidden;
+      border: 1px solid #372b43;
+      border-radius: 2rem;
+      background: radial-gradient(ellipse at 51% 40%, #554264, #31273f 59%, #221c30);
+      box-shadow: 0 1.2rem 3rem -1.6rem #30203380;
+      animation: arrive 470ms var(--ease-out) both;
+    }
+
+    .machine svg { display: block; width: 100%; height: auto; }
+    #airflow { opacity: 0; transition: opacity 200ms ease; transform-origin: 300px 199px; }
+    #chute-light { opacity: 0; transition: opacity 220ms ease; }
+    #motor-light { opacity: 0.52; }
+
+    [data-phase="mixing"] #airflow {
+      opacity: 0.65;
+      animation: circulate 1.8s linear infinite;
+    }
+
+    [data-phase="mixing"] #motor-light,
+    [data-phase="dropping"] #motor-light {
+      animation: breathe 680ms ease-in-out infinite alternate;
+    }
+
+    [data-phase="result"] #chute-light { opacity: 0.8; }
+
+    .controls {
+      grid-area: controls;
+      align-self: start;
+      min-width: 0;
+      animation: arrive 430ms 60ms var(--ease-out) both;
+    }
+
+    .filters { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .filters legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; font-weight: 650; }
+
+    .choices {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 0.25rem;
+      border-radius: 0.9rem;
+      background: #eae0d1;
+    }
+
+    .choices::before {
+      position: absolute;
+      inset: 0.25rem auto 0.25rem 0.25rem;
+      width: calc((100% - 0.5rem) / 4);
+      border-radius: 0.68rem;
+      background: #fffbf4;
+      box-shadow: 0 1px 3px #50342122;
+      content: "";
+      transform: translateX(calc(var(--selected, 0) * 100%));
+      transition: transform 230ms var(--ease-out);
+    }
+
+    .choices label { position: relative; cursor: pointer; }
+    .choices input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+
+    .choices span {
+      display: grid;
       min-height: 2.75rem;
-      padding: 0.5rem 0.75rem;
-      border: 1px solid #ba9e86;
-      border-radius: 0.5rem;
-      font: inherit;
+      place-items: center;
+      border-radius: 0.68rem;
+      color: var(--muted);
+      font-size: 0.9375rem;
+      transition: color 150ms ease;
     }
 
-    select { background: #fffdf8; color: inherit; }
-
-    button {
-      border-color: #943d25;
-      background: #943d25;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    button:hover { background: #7d301d; }
-
-    :focus-visible {
-      outline: 2px solid #73321e;
+    .choices input:checked + span { color: #352820; font-weight: 700; }
+    .choices input:focus-visible + span, button:focus-visible {
+      outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
+    .filters:disabled label { cursor: wait; }
 
-    #choice {
-      margin: 0.5rem 0 0;
-      padding: 1rem 0 0;
-      border-top: 1px solid #e3d1bd;
-      font-size: 1.375rem;
-      font-weight: 650;
+    #draw {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      width: 100%;
+      min-height: 3.4rem;
+      margin-top: 1.1rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid #a32e25;
+      border-radius: 0.9rem;
+      background: linear-gradient(#bb4433, #a43126);
+      box-shadow: inset 0 1px #ffffff45, 0 4px var(--accent-shadow);
+      color: #fffaf1;
+      font: inherit;
+      font-size: 1.0625rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform 135ms var(--ease-out), box-shadow 135ms ease, filter 135ms ease;
+    }
+
+    #draw svg { width: 1.25rem; height: 1.25rem; }
+    #draw:hover:not([aria-disabled="true"]) { filter: brightness(1.06); }
+    #draw:active, #draw[aria-disabled="true"] {
+      transform: translateY(3px);
+      box-shadow: inset 0 1px #ffffff33, 0 1px var(--accent-shadow);
+    }
+    #draw[aria-disabled="true"] { cursor: wait; filter: saturate(0.72); }
+
+    .result {
+      display: grid;
+      grid-template-columns: 0.625rem auto 1fr;
+      align-items: baseline;
+      gap: 0.65rem;
+      min-height: 3.75rem;
+      margin-top: 1.55rem;
+      padding: 0.95rem 0 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .result::before {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 50%;
+      background: #b5a290;
+      content: "";
+      transition: background-color 260ms ease;
+    }
+
+    .result-label { color: var(--muted); font-size: 0.875rem; font-weight: 650; }
+    #choice { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+    [data-phase="result"] .result::before { background: var(--ball-color, #b5a290); }
+    [data-phase="result"] #choice {
+      color: #2e2523;
+      font-size: 1.35rem;
+      font-weight: 790;
+      animation: reveal 240ms var(--ease-out) both;
+    }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes reveal {
+      from { transform: translateY(4px); }
+      to { transform: translateY(0); }
+    }
+    @keyframes circulate { to { rotate: 360deg; } }
+    @keyframes breathe { from { opacity: 0.48; } to { opacity: 1; } }
+
+    @media (max-width: 42rem) {
+      .lunch {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas: "heading" "machine" "controls";
+        gap: 1.1rem;
+        max-width: 28rem;
+      }
+
+      h1 { font-size: clamp(1.85rem, 8.5vw, 3rem); letter-spacing: -0.065em; }
+      h1 span { display: inline; }
+      .machine { border-radius: 1.4rem; }
+      .result { margin-top: 1.2rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>今天中午吃什么？</h1>
-    <form id="picker">
-      <label for="category">午饭分类</label>
-      <select id="category">
-        <option value="all">全部</option>
-        <option value="rice">米饭</option>
-        <option value="noodles">粉面</option>
-        <option value="light">轻食</option>
-      </select>
-      <button id="draw" type="submit">抽一道</button>
-      <p id="choice" role="status">还没抽选</p>
+  <main class="lunch" data-phase="idle">
+    <header class="heading">
+      <h1>今天中午<span>吃什么？</span></h1>
+    </header>
+    <div class="machine" aria-hidden="true">
+      <svg viewBox="0 0 600 528" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="back-dots" width="19" height="19" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.8" fill="#e9c6f5" opacity="0.18"/>
+          </pattern>
+          <radialGradient id="glass" cx="34%" cy="24%" r="79%">
+            <stop stop-color="#b8a1c6" stop-opacity="0.78"/>
+            <stop offset="0.47" stop-color="#67577f"/>
+            <stop offset="0.8" stop-color="#3a304b"/>
+            <stop offset="1" stop-color="#221b32"/>
+          </radialGradient>
+          <linearGradient id="glass-rim" x2="0.8" y2="1">
+            <stop stop-color="#e9daed"/>
+            <stop offset="0.48" stop-color="#b6a3c2" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#876d9a" stop-opacity="0.2"/>
+          </linearGradient>
+          <linearGradient id="chassis" x2="0.2" y2="1">
+            <stop stop-color="#fbd99c"/>
+            <stop offset="0.27" stop-color="#e9a366"/>
+            <stop offset="0.78" stop-color="#a85449"/>
+            <stop offset="1" stop-color="#754048"/>
+          </linearGradient>
+          <linearGradient id="trim" x2="0" y2="1">
+            <stop stop-color="#fff0c2"/>
+            <stop offset="0.26" stop-color="#f1b46d"/>
+            <stop offset="0.74" stop-color="#ac5746"/>
+            <stop offset="1" stop-color="#744052"/>
+          </linearGradient>
+          <linearGradient id="chute" x2="0" y2="1">
+            <stop stop-color="#271725"/>
+            <stop offset="1" stop-color="#593447"/>
+          </linearGradient>
+          <radialGradient id="ball-red" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#ffb4ac"/><stop offset="0.44" stop-color="#ff635a"/><stop offset="1" stop-color="#b82948"/>
+          </radialGradient>
+          <radialGradient id="ball-orange" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#ffdf9d"/><stop offset="0.44" stop-color="#ffab52"/><stop offset="1" stop-color="#d65631"/>
+          </radialGradient>
+          <radialGradient id="ball-yellow" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#fff6bc"/><stop offset="0.44" stop-color="#ffde69"/><stop offset="1" stop-color="#c39420"/>
+          </radialGradient>
+          <radialGradient id="ball-green" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#c6ffdd"/><stop offset="0.44" stop-color="#77e5ac"/><stop offset="1" stop-color="#279a77"/>
+          </radialGradient>
+          <radialGradient id="ball-cyan" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#d2f7ff"/><stop offset="0.44" stop-color="#73d8f3"/><stop offset="1" stop-color="#1a88b6"/>
+          </radialGradient>
+          <radialGradient id="ball-blue" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#c4caff"/><stop offset="0.44" stop-color="#838ff8"/><stop offset="1" stop-color="#4947bc"/>
+          </radialGradient>
+          <radialGradient id="ball-violet" cx="31%" cy="24%" r="77%">
+            <stop stop-color="#f6ccff"/><stop offset="0.44" stop-color="#d794ee"/><stop offset="1" stop-color="#8f49b1"/>
+          </radialGradient>
+          <g id="ball-shape">
+            <circle r="22" stroke="#fff9ed" stroke-opacity="0.43" stroke-width="0.8"/>
+            <ellipse cx="-8" cy="-11" rx="8.2" ry="4.3" transform="rotate(-28 -8 -11)" fill="#fff" opacity="0.27"/>
+            <path d="M3 17a18 18 0 0 0 12-6" fill="none" stroke="#fff5ed" stroke-linecap="round" opacity="0.25"/>
+          </g>
+        </defs>
+
+        <rect x="22" y="22" width="556" height="484" rx="24" fill="url(#back-dots)"/>
+        <ellipse cx="300" cy="251" rx="217" ry="199" fill="none" stroke="#eebde6" opacity="0.1"/>
+        <path d="M98 188v12m-6-6h12m385-37v14m-7-7h14M121 312v10m-5-5h10" fill="none" stroke="#f8d5e1" stroke-linecap="round" opacity="0.38"/>
+        <circle cx="105" cy="231" r="2" fill="#e8c3e2" opacity="0.38"/>
+        <circle cx="483" cy="272" r="2.5" fill="#f1c69f" opacity="0.52"/>
+        <path d="M48 64V47h17m470 0h17v17M48 464v17h17m470 0h17v-17" fill="none" stroke="#c2a1ce" stroke-linecap="round" opacity="0.35"/>
+        <ellipse cx="300" cy="480" rx="196" ry="20" fill="#1b1325" opacity="0.66"/>
+        <ellipse cx="300" cy="476" rx="161" ry="12" fill="#1b1325" opacity="0.66"/>
+
+        <circle cx="300" cy="199" r="149" fill="url(#glass)" stroke="#20172e" stroke-width="5"/>
+        <circle cx="300" cy="199" r="143.5" fill="none" stroke="url(#glass-rim)" stroke-width="2"/>
+        <circle cx="300" cy="199" r="134.5" fill="none" stroke="#cdb6de" stroke-opacity="0.15"/>
+        <path d="M255 60v-8a10 10 0 0 1 10-10h70a10 10 0 0 1 10 10v8" fill="url(#trim)" stroke="#f1c589" stroke-width="1.2"/>
+        <rect x="247" y="56" width="106" height="10" rx="5" fill="url(#trim)" stroke="#805350" stroke-width="0.9"/>
+        <path d="M191 157c15-36 38-56 73-65m113 8c22 11 39 28 51 54" fill="none" stroke="#fff3f6" stroke-linecap="round" opacity="0.2" stroke-width="2"/>
+        <g id="airflow" fill="none" stroke="#ead0f3" stroke-linecap="round" stroke-width="2.5">
+          <path d="M217 132a106 106 0 0 1 62-38" stroke-dasharray="35 9 14 8 3"/>
+          <path d="M396 154a106 106 0 0 1 3 83" stroke-dasharray="48 10 15"/>
+          <path d="M336 294a106 106 0 0 1-72 6" stroke-dasharray="28 8 16 9 3"/>
+        </g>
+
+        <path d="M164 450h272v18a9 9 0 0 1-9 9H173a9 9 0 0 1-9-9Z" fill="#442a3b" stroke="#21172a" stroke-width="2"/>
+        <path d="M175 334h250c19 0 32 12 36 31l15 69c5 21-7 34-28 34H152c-21 0-33-13-28-34l15-69c4-19 17-31 36-31Z" fill="url(#chassis)" stroke="#522d40" stroke-width="3"/>
+        <path d="M151 373h298m-312 72c3 9 11 13 24 13h278c13 0 21-4 24-13" fill="none" stroke="#ffdfa8" stroke-linecap="round" opacity="0.37"/>
+        <rect x="160" y="389" width="56" height="31" rx="10" fill="#51303e" stroke="#f3b981" stroke-opacity="0.68"/>
+        <circle cx="173" cy="404.5" r="3" fill="#ff9667" opacity="0.85"/>
+        <circle cx="188" cy="404.5" r="3" fill="#ffd27b" opacity="0.85"/>
+        <circle id="motor-light" cx="203" cy="404.5" r="3.4" fill="#d2ff9a"/>
+        <path d="M389 393h44m-44 10h44m-44 10h44" stroke="#784449" stroke-linecap="round" stroke-width="3"/>
+        <path d="M389 395h44m-44 10h44m-44 10h44" stroke="#ffd3a4" stroke-linecap="round" stroke-width="0.9" opacity="0.63"/>
+        <rect x="245" y="372" width="110" height="76" rx="23" fill="#71404c" stroke="#fac38a" stroke-width="2"/>
+        <rect x="253" y="379" width="94" height="64" rx="17" fill="url(#chute)" stroke="#3e2436"/>
+        <rect id="chute-light" x="246" y="373" width="108" height="74" rx="22" fill="none" stroke="var(--ball-color, #f9d28b)" stroke-width="2.5"/>
+        <ellipse cx="300" cy="433" rx="34" ry="7" fill="#1c1324" opacity="0.5"/>
+
+        <g data-ball="#ff635a" transform="translate(196 253)"><use href="#ball-shape" fill="url(#ball-red)"/></g>
+        <g data-ball="#ffab52" transform="translate(238 283)"><use href="#ball-shape" fill="url(#ball-orange)"/></g>
+        <g data-ball="#ffde69" transform="translate(288 308)"><use href="#ball-shape" fill="url(#ball-yellow)"/></g>
+        <g data-ball="#77e5ac" transform="translate(337 302)"><use href="#ball-shape" fill="url(#ball-green)"/></g>
+        <g data-ball="#73d8f3" transform="translate(382 272)"><use href="#ball-shape" fill="url(#ball-cyan)"/></g>
+        <g data-ball="#838ff8" transform="translate(253 232)"><use href="#ball-shape" fill="url(#ball-blue)"/></g>
+        <g data-ball="#d794ee" transform="translate(331 245)"><use href="#ball-shape" fill="url(#ball-violet)"/></g>
+
+        <path d="M168 173a137 137 0 0 1 43-78m207 172a137 137 0 0 1-36 43" fill="none" stroke="#fff2f4" stroke-linecap="round" stroke-width="5" opacity="0.48"/>
+        <path d="M202 111a129 129 0 0 1 20-16m184 184-8 10" fill="none" stroke="#fff8fa" stroke-linecap="round" stroke-width="2" opacity="0.74"/>
+        <path d="M166 329h268a9 9 0 0 1 9 9v12a9 9 0 0 1-9 9H166a9 9 0 0 1-9-9v-12a9 9 0 0 1 9-9Z" fill="url(#trim)" stroke="#71414a" stroke-width="1.6"/>
+        <path d="M171 336h258m-265 13h272" stroke="#ffe1ab" stroke-linecap="round" opacity="0.55"/>
+        <path d="M242 359h116l-10 20h-96Z" fill="#a96353" stroke="#77434d"/>
+        <path d="M250 362h100" stroke="#f2ba83" stroke-linecap="round" opacity="0.58"/>
+        <path d="M253 436c8 5 17 7 27 7h40c10 0 19-2 27-7v4c-4 5-11 8-19 8h-56c-8 0-15-3-19-8Z" fill="#8b5360"/>
+      </svg>
+    </div>
+
+    <form class="controls">
+      <fieldset class="filters">
+        <legend>午饭分类</legend>
+        <div class="choices">
+          <label><input type="radio" name="category" value="all" checked><span>全部</span></label>
+          <label><input type="radio" name="category" value="rice"><span>米饭</span></label>
+          <label><input type="radio" name="category" value="noodles"><span>粉面</span></label>
+          <label><input type="radio" name="category" value="light"><span>轻食</span></label>
+        </div>
+      </fieldset>
+      <button id="draw" type="submit">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M10 6v7m-3-3 3 3 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="draw-label">抽一球</span>
+      </button>
+      <div class="result">
+        <span class="result-label">抽签结果</span>
+        <p id="choice" role="status" aria-atomic="true">等你抽一球</p>
+      </div>
     </form>
   </main>
+
   <script>
     const menus = {
       rice: ["番茄炒蛋盖饭", "照烧鸡腿饭", "香菇卤肉饭"],
       noodles: ["葱油拌面", "番茄牛肉面", "酸汤米线"],
       light: ["鸡蛋三明治", "藜麦蔬菜碗", "鸡肉卷"],
     };
-    const picker = document.querySelector("#picker");
-    const category = document.querySelector("#category");
+    const lunch = document.querySelector(".lunch");
+    const picker = document.querySelector(".controls");
+    const filters = document.querySelector(".filters");
+    const choices = document.querySelector(".choices");
     const draw = document.querySelector("#draw");
+    const drawLabel = document.querySelector("#draw-label");
     const choice = document.querySelector("#choice");
-    let lastChoice;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    picker.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const options = category.value === "all" ? Object.values(menus).flat() : menus[category.value];
-      const alternatives = options.filter((dish) => dish !== lastChoice);
-      const pool = alternatives.length ? alternatives : options;
-      lastChoice = pool[Math.floor(Math.random() * pool.length)];
-      choice.textContent = lastChoice;
-      draw.textContent = "再换一道";
+    const chamber = { x: 300, y: 199 };
+    const outlet = { x: 300, y: 320 };
+    const tray = { x: 300, y: 421 };
+    const landingSpots = [
+      { x: 198, y: 248 }, { x: 224, y: 287 }, { x: 263, y: 310 },
+      { x: 342, y: 305 }, { x: 378, y: 276 }, { x: 402, y: 236 },
+    ];
+    const balls = Array.from(document.querySelectorAll("[data-ball]"), (element) => {
+      const { e: x, f: y } = element.transform.baseVal.getItem(0).matrix;
+      const home = { x, y };
+      return { element, home, position: home };
+    });
+    let lastDish;
+    let trayBall;
+
+    function place(ball, point, rotation = 0) {
+      ball.position = point;
+      ball.element.setAttribute("transform",
+        `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)}) rotate(${rotation.toFixed(1)})`);
+    }
+
+    function interpolate(from, to, amount) {
+      return {
+        x: from.x + (to.x - from.x) * amount,
+        y: from.y + (to.y - from.y) * amount,
+      };
+    }
+
+    function ease(progress) {
+      const t = Math.max(0, Math.min(1, progress));
+      return t * t * (3 - 2 * t);
+    }
+
+    function animate(duration, render) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        function frame(now) {
+          const progress = reduceMotion.matches ? 1 : Math.max(0, Math.min(1, (now - start) / duration));
+          render(progress);
+          if (progress < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function mixBalls(destinations) {
+      const origins = balls.map((ball) => ball.position);
+      return animate(1320, (progress) => {
+        const settle = ease((progress - 0.62) / 0.38);
+        const spin = progress * (2.23 - 0.74 * progress);
+        balls.forEach((ball, index) => {
+          const phase = 2 * Math.PI * (spin + index / balls.length);
+          const radius = 79 + 18 * Math.sin(2 * phase + index * 0.7);
+          const orbit = {
+            x: chamber.x + radius * Math.cos(phase),
+            y: chamber.y + radius * 1.07 * Math.sin(phase),
+          };
+          const lift = ease((progress - index * 0.016) / 0.27);
+          const moving = interpolate(origins[index], orbit, lift);
+          place(ball, interpolate(moving, destinations[index], settle), spin * 215 * (1 - settle));
+        });
+      });
+    }
+
+    function dropBall(ball) {
+      return animate(545, (progress) => {
+        if (progress <= 0.74) {
+          const fall = (progress / 0.74) ** 1.65;
+          place(ball, interpolate(outlet, tray, fall), 18 * fall);
+        } else {
+          const bounce = (progress - 0.74) / 0.26;
+          place(ball, { x: tray.x, y: tray.y - 7 * Math.sin(Math.PI * bounce) }, 18);
+        }
+      });
+    }
+
+    function randomItem(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    filters.addEventListener("change", (event) => {
+      const index = Array.from(picker.elements.category).indexOf(event.target);
+      choices.style.setProperty("--selected", index);
+      balls.forEach((ball) => place(ball, ball.home));
+      trayBall = null;
+      lunch.dataset.phase = "idle";
+      choice.textContent = "等你抽一球";
+      drawLabel.textContent = "抽一球";
     });
 
-    category.addEventListener("change", () => {
-      choice.textContent = "还没抽选";
-      draw.textContent = "抽一道";
+    picker.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (filters.disabled) return;
+
+      const category = picker.elements.category.value;
+      const options = category === "all" ? Object.values(menus).flat() : menus[category];
+      const alternatives = options.filter((dish) => dish !== lastDish);
+      const dish = randomItem(alternatives.length ? alternatives : options);
+      const winner = randomItem(balls);
+      let nextSpot = 0;
+      const destinations = balls.map((ball) => ball === winner ? outlet : landingSpots[nextSpot++]);
+
+      filters.disabled = true;
+      draw.setAttribute("aria-disabled", "true");
+      lunch.dataset.phase = "mixing";
+      drawLabel.textContent = "抽签中…";
+      choice.textContent = "彩球正在翻滚";
+
+      if (reduceMotion.matches) {
+        balls.forEach((ball, index) => place(ball, destinations[index]));
+        place(winner, tray);
+      } else {
+        if (trayBall) {
+          await animate(210, (progress) => {
+            place(trayBall, interpolate(tray, outlet, ease(progress)), 18 * (1 - progress));
+          });
+        }
+        await mixBalls(destinations);
+        lunch.dataset.phase = "dropping";
+        choice.textContent = "彩球正在落槽";
+        await dropBall(winner);
+      }
+
+      lastDish = dish;
+      trayBall = winner;
+      lunch.style.setProperty("--ball-color", winner.element.dataset.ball);
+      lunch.dataset.phase = "result";
+      choice.textContent = dish;
+      drawLabel.textContent = "再抽一球";
+      draw.removeAttribute("aria-disabled");
+      filters.disabled = false;
     });
   </script>
 </body>
