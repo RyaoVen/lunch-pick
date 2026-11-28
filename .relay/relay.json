@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "hub": "LCYLYM/pass-the-fire",
+ "seed": "lunch-pick",
+ "kind": "seed",
+ "license": "MIT",
+ "source": {
+  "repo_url": "https://github.com/RyaoVen/lunch-pick",
+  "commit": "5a9bc43",
+  "branch": "main"
+ },
+ "title": "从预设清单随机抽一道午饭",
+ "by": "RyaoVen",
+ "name": "今天中午吃什么",
+ "quote": "今天中午吃什么",
+ "id": null
+}
