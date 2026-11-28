@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f0e3">
+  <meta name="theme-color" content="#fff2da">
   <title>今天中午吃什么？</title>
   <style>
     :root {
       color-scheme: light;
       font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-      color: #2e2523;
-      background: #f7f0e3;
-      --accent: #a83126;
-      --accent-shadow: #76251f;
-      --muted: #6b5b52;
-      --rule: #e1d2bf;
+      color: #382518;
+      background: #fff2da;
+      --accent: #9d3f23;
+      --accent-shadow: #71331e;
+      --muted: #725943;
+      --rule: #e7cda6;
       --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
     }
 
@@ -56,7 +56,7 @@
       overflow: hidden;
       border: 1px solid #372b43;
       border-radius: 2rem;
-      background: radial-gradient(ellipse at 51% 40%, #554264, #31273f 59%, #221c30);
+      background: radial-gradient(ellipse at 51% 40%, #694d49, #442f39 59%, #2b222d);
       box-shadow: 0 1.2rem 3rem -1.6rem #30203380;
       animation: arrive 470ms var(--ease-out) both;
     }
@@ -94,7 +94,7 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       padding: 0.25rem;
       border-radius: 0.9rem;
-      background: #eae0d1;
+      background: #f2dfbd;
     }
 
     .choices::before {
@@ -123,11 +123,34 @@
     }
 
     .choices input:checked + span { color: #352820; font-weight: 700; }
-    .choices input:focus-visible + span, button:focus-visible {
+    .choices input:focus-visible + span, button:focus-visible, select:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
     .filters:disabled label { cursor: wait; }
+
+    .exclusion {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: center;
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 650;
+    }
+
+    .exclusion select {
+      appearance: none;
+      min-width: 0;
+      min-height: 2.75rem;
+      padding: 0.45rem 2rem 0.45rem 0.75rem;
+      border: 1px solid var(--rule);
+      border-radius: 0.65rem;
+      background: #fffbf2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23725943' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") right 0.75rem center / 0.75rem no-repeat;
+      color: #382518;
+      font: inherit;
+    }
 
     #draw {
       display: flex;
@@ -138,9 +161,9 @@
       min-height: 3.4rem;
       margin-top: 1.1rem;
       padding: 0.75rem 1rem;
-      border: 1px solid #a32e25;
+      border: 1px solid #953d25;
       border-radius: 0.9rem;
-      background: linear-gradient(#bb4433, #a43126);
+      background: linear-gradient(#b34e30, #963d23);
       box-shadow: inset 0 1px #ffffff45, 0 4px var(--accent-shadow);
       color: #fffaf1;
       font: inherit;
@@ -348,6 +371,10 @@
           <label><input type="radio" name="category" value="light"><span>轻食</span></label>
         </div>
       </fieldset>
+      <label class="exclusion">
+        <span>今天先不吃</span>
+        <select id="exclude-dish"><option value="">都可以</option></select>
+      </label>
       <button id="draw" type="submit">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6"/>
@@ -372,6 +399,7 @@
     const picker = document.querySelector(".controls");
     const filters = document.querySelector(".filters");
     const choices = document.querySelector(".choices");
+    const excludeDish = document.querySelector("#exclude-dish");
     const draw = document.querySelector("#draw");
     const drawLabel = document.querySelector("#draw-label");
     const choice = document.querySelector("#choice");
@@ -461,15 +489,24 @@
       return items[Math.floor(Math.random() * items.length)];
     }
 
-    filters.addEventListener("change", (event) => {
-      const index = Array.from(picker.elements.category).indexOf(event.target);
-      choices.style.setProperty("--selected", index);
+    for (const dish of Object.values(menus).flat()) {
+      excludeDish.add(new Option(dish, dish));
+    }
+
+    function resetPicker() {
       balls.forEach((ball) => place(ball, ball.home));
       trayBall = null;
       lunch.dataset.phase = "idle";
       choice.textContent = "等你抽一球";
       drawLabel.textContent = "抽一球";
+    }
+
+    filters.addEventListener("change", (event) => {
+      const index = Array.from(picker.elements.category).indexOf(event.target);
+      choices.style.setProperty("--selected", index);
+      resetPicker();
     });
+    excludeDish.addEventListener("change", resetPicker);
 
     picker.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -477,13 +514,15 @@
 
       const category = picker.elements.category.value;
       const options = category === "all" ? Object.values(menus).flat() : menus[category];
-      const alternatives = options.filter((dish) => dish !== lastDish);
-      const dish = randomItem(alternatives.length ? alternatives : options);
+      const included = options.filter((dish) => dish !== excludeDish.value);
+      const alternatives = included.filter((dish) => dish !== lastDish);
+      const dish = randomItem(alternatives.length ? alternatives : included);
       const winner = randomItem(balls);
       let nextSpot = 0;
       const destinations = balls.map((ball) => ball === winner ? outlet : landingSpots[nextSpot++]);
 
       filters.disabled = true;
+      excludeDish.disabled = true;
       draw.setAttribute("aria-disabled", "true");
       lunch.dataset.phase = "mixing";
       drawLabel.textContent = "抽签中…";
@@ -512,6 +551,7 @@
       drawLabel.textContent = "再抽一球";
       draw.removeAttribute("aria-disabled");
       filters.disabled = false;
+      excludeDish.disabled = false;
     });
   </script>
 </body>
