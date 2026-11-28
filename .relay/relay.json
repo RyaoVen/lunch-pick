@@ -6,10 +6,10 @@
  "license": "MIT",
  "source": {
   "repo_url": "https://github.com/RyaoVen/lunch-pick",
-  "commit": "5a9bc43",
+  "commit": "36f370c",
   "branch": "main"
  },
- "title": "从预设清单随机抽一道午饭",
+ "title": "用 SVG 七色球抽一道午饭",
  "by": "RyaoVen",
  "name": "今天中午吃什么",
  "quote": "今天中午吃什么",
